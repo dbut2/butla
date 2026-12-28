@@ -14,22 +14,16 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       checks: read
+      pull-requests: read
     if: |
       (github.event_name == 'pull_request' && github.event.action != 'labeled' && (github.actor == 'dependabot[bot]' || github.actor == 'renovate[bot]' || github.actor == 'github-actions[bot]')) ||
-      (github.event_name == 'pull_request' && github.event.action == 'labeled' && (github.actor == 'dbut2' || github.actor == 'dylan-botler[bot]') && github.event.label.name == 'automerge') ||
+      (github.event_name == 'pull_request' && github.event.action == 'labeled' && (github.actor == 'dbut2' || github.actor == 'dylanbotler') && github.event.label.name == 'automerge') ||
       (github.event_name == 'issue_comment' && github.event.issue.pull_request && github.actor == 'dbut2' && contains(github.event.comment.body, '/automerge'))
     steps:
-      - name: Generate token
-        id: token
-        uses: actions/create-github-app-token@v3
-        with:
-          client-id: ${{ secrets.GH_CLIENT_ID }}
-          private-key: ${{ secrets.GH_PRIVATE_KEY }}
-
       - name: Get PR head SHA
         id: pr-sha
         env:
-          GH_TOKEN: ${{ steps.token.outputs.token }}
+          GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
         run: |
           SHA=$(gh api repos/${{ github.repository }}/pulls/$PR_NUMBER --jq '.head.sha')
@@ -40,7 +34,7 @@ jobs:
         with:
           required_workflow_patterns: |
             - Go Quality
-          token: ${{ steps.token.outputs.token }}
+          token: ${{ github.token }}
           target_sha: ${{ steps.pr-sha.outputs.sha }}
           initial_delay_seconds: 0
           poll_frequency_seconds: 10
@@ -55,4 +49,4 @@ jobs:
           command: gh pr merge --auto --squash "$PR_URL"
         env:
           PR_URL: ${{ github.event.pull_request.html_url || github.event.issue.html_url }}
-          GH_TOKEN: ${{ steps.token.outputs.token }}
+          GH_TOKEN: ${{ secrets.BOT_TOKEN }}
