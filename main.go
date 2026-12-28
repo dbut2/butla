@@ -1,7 +1,6 @@
 package main
 
 import (
-	_ "embed"
 	"net/http"
 	"net/url"
 	"os"
@@ -15,14 +14,23 @@ type Config map[string]map[string]string
 func main() {
 	var con Config
 	sanic(yaml.Unmarshal(must(os.ReadFile("config.yaml")), &con))
-	sanic(http.ListenAndServe(":8080", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		path := strings.TrimRight(must(url.ParseRequestURI(r.RequestURI)).Path, "/")
-		w.Header().Set("Location", lengthen(con, r.Host, path))
-		w.WriteHeader(http.StatusTemporaryRedirect)
-	})))
+	sanic(http.ListenAndServe(":8080", con))
+}
+
+func (con Config) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	location := lengthen(con, r.Host, strings.TrimRight(r.URL.Path, "/"))
+	if location == "" {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Location", location)
+	w.WriteHeader(http.StatusTemporaryRedirect)
 }
 
 func lengthen(con Config, host, path string) string {
+	if _, ok := con[host]; !ok {
+		host = strings.ToLower((&url.URL{Host: host}).Hostname())
+	}
 	if _, ok := con[host]; !ok {
 		host = "default"
 	}

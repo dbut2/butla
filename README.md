@@ -2,11 +2,12 @@
 
 butla is a simple URL shortening service written in Go, built in Docker. It is made for speed and nothing else.
 
+There's no way to create a link through it. The links live in a config file that's read once at startup, so adding one is an edit and a restart.
+
 - ❌ No UI
 - ❌ No GUI
 - ❌ No CLI
 - ❌ No API
-- ❌ No volume mounts
 - ❌ No container networking
 - ❌ No database
 - ✅ Simple in-memory configuration
@@ -38,6 +39,14 @@ butla is a simple URL shortening service written in Go, built in Docker. It is m
 For a given request to {DOMAIN}/{PATH}, the first item in this list found in the config will be returned with a temporary redirect (307):
 
 1. {DOMAIN}/{PATH}
-2. default/{PATH}
-3. {DOMAIN}/default
+2. {DOMAIN}/default
+3. default/{PATH}
 4. default/default
+
+If a domain has its own `default`, it never reaches the paths under the top level `default`. If nothing matches it's a 404.
+
+Paths in the config start with a `/` and don't end with one. A trailing slash or query string on the request is ignored, and so are the port and capitals in the domain.
+
+## Licence
+
+[MIT](LICENSE)
